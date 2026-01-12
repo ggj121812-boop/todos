@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Todo List</title>
+    <!-- 아이콘 사용을 위한 Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Pretendard와 유사한 Inter 폰트 사용) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-color: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-gradient: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+            --text-color: #1f2937;
+            --text-muted: #9ca3af;
+            --danger-color: #ef4444;
+            --card-bg: rgba(255, 255, 255, 0.95);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-color);
+            padding: 20px;
+        }
+
+        /* 메인 컨테이너 (카드 스타일) */
+        .app-container {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 450px;
+            border-radius: 24px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            padding: 2rem;
+            backdrop-filter: blur(10px);
+        }
+
+        /* 헤더 영역 */
+        header {
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .date-display {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* 진행률 표시 영역 */
+        .progress-container {
+            margin-top: 1.5rem;
+            background-color: #f3f4f6;
+            border-radius: 999px;
+            height: 10px;
+            width: 100%;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 999px;
+        }
+
+        .progress-text {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            text-align: right;
+            font-weight: 600;
+        }
+
+        /* 입력창 영역 */
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 2rem;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 14px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            outline: none;
+            background: #f9fafb;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-color);
+            background: white;
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+
+        button.add-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-size: 1.2rem;
+        }
+
+        button.add-btn:hover {
+            background-color: var(--primary-hover);
+        }
+
+        /* 할 일 목록 영역 */
+        ul.todo-list {
+            list-style: none;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        /* 스크롤바 커스텀 */
+        ul.todo-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        ul.todo-list::-webkit-scrollbar-thumb {
+            background-color: #d1d5db;
+            border-radius: 3px;
+        }
+
+        li.todo-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: white;
+            border: 1px solid #f3f4f6;
+            margin-bottom: 10px;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+        }
+
+        li.todo-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .item-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            cursor: pointer;
+        }
+
+        /* 커스텀 체크박스 */
+        .checkbox {
+            width: 22px;
+            height: 22px;
+            border: 2px solid #d1d5db;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        li.todo-item.completed .checkbox {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+
+        .checkbox i {
+            color: white;
+            font-size: 0.8rem;
+            display: none;
+        }
+
+        li.todo-item.completed .checkbox i {
+            display: block;
+        }
+
+        .text {
+            font-size: 1rem;
+            color: var(--text-color);
+            transition: all 0.2s;
+            word-break: break-all;
+        }
+
+        li.todo-item.completed .text {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        /* 삭제 버튼 */
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #d1d5db;
+            cursor: pointer;
+            padding: 5px;
+            transition: color 0.2s;
+            font-size: 1rem;
+            margin-left: 10px;
+        }
+
+        .delete-btn:hover {
+            color: var(--danger-color);
+        }
+
+        /* 비어있을 때 메시지 */
+        .empty-state {
+            text-align: center;
+            padding: 2rem 0;
+            color: var(--text-muted);
+            display: none;
+        }
+        
+        /* 애니메이션 */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        li.todo-item {
+            animation: slideIn 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+
+    <main class="app-container">
+        <header>
+            <h1>오늘의 할 일</h1>
+            <div class="date-display" id="dateDisplay"></div>
+            
+            <div class="progress-text">
+                <span id="completedCount">0</span> / <span id="totalCount">0</span> 완료됨
+            </div>
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+        </header>
+
+        <div class="input-group">
+            <input type="text" id="todoInput" placeholder="할 일을 입력하고 Enter를 누르세요..." autocomplete="off">
+            <button class="add-btn" id="addBtn">
+                <i class="fas fa-plus"></i>
+            </button>
+        </div>
+
+        <ul class="todo-list" id="todoList">
+            <!-- 할 일 목록이 여기에 추가됩니다 -->
+        </ul>
+        
+        <div class="empty-state" id="emptyState">
+            <i class="far fa-clipboard fa-2x" style="margin-bottom: 10px;"></i>
+            <p>모든 할 일을 마쳤거나 등록된 일이 없습니다.</p>
+        </div>
+    </main>
+
+    <script>
+        // 요소 선택
+        const todoInput = document.getElementById('todoInput');
+        const addBtn = document.getElementById('addBtn');
+        const todoList = document.getElementById('todoList');
+        const progressBar = document.getElementById('progressBar');
+        const completedCountSpan = document.getElementById('completedCount');
+        const totalCountSpan = document.getElementById('totalCount');
+        const emptyState = document.getElementById('emptyState');
+        const dateDisplay = document.getElementById('dateDisplay');
+
+        // 상태 변수
+        let todos = [];
+
+        // 초기화
+        window.onload = () => {
+            // 오늘 날짜 표시
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            dateDisplay.textContent = new Date().toLocaleDateString('ko-KR', options);
+
+            // 로컬 스토리지에서 데이터 불러오기
+            const savedTodos = localStorage.getItem('todos');
+            if (savedTodos) {
+                todos = JSON.parse(savedTodos);
+            }
+            renderTodos();
+        };
+
+        // 할 일 추가 함수
+        function addTodo() {
+            const text = todoInput.value.trim();
+            if (text === '') return;
+
+            const newTodo = {
+                id: Date.now(), // 고유 ID 생성
+                text: text,
+                completed: false
+            };
+
+            todos.push(newTodo);
+            saveAndRender();
+            todoInput.value = ''; // 입력창 초기화
+            todoInput.focus();
+        }
+
+        // 할 일 삭제 함수
+        function deleteTodo(id) {
+            todos = todos.filter(todo => todo.id !== id);
+            saveAndRender();
+        }
+
+        // 완료 상태 토글 함수
+        function toggleTodo(id) {
+            todos = todos.map(todo => {
+                if (todo.id === id) {
+                    return { ...todo, completed: !todo.completed };
+                }
+                return todo;
+            });
+            saveAndRender();
+        }
+
+        // 데이터 저장 및 화면 갱신
+        function saveAndRender() {
+            localStorage.setItem('todos', JSON.stringify(todos));
+            renderTodos();
+        }
+
+        // 진행률 업데이트 함수
+        function updateProgress() {
+            const total = todos.length;
+            const completed = todos.filter(todo => todo.completed).length;
+
+            completedCountSpan.textContent = completed;
+            totalCountSpan.textContent = total;
+
+            const percentage = total === 0 ? 0 : (completed / total) * 100;
+            progressBar.style.width = `${percentage}%`;
+        }
+
+        // 화면 렌더링 함수
+        function renderTodos() {
+            todoList.innerHTML = ''; // 목록 초기화
+
+            if (todos.length === 0) {
+                emptyState.style.display = 'block';
+            } else {
+                emptyState.style.display = 'none';
+                
+                todos.forEach(todo => {
+                    const li = document.createElement('li');
+                    li.className = `todo-item ${todo.completed ? 'completed' : ''}`;
+                    
+                    li.innerHTML = `
+                        <div class="item-content" onclick="toggleTodo(${todo.id})">
+                            <div class="checkbox">
+                                <i class="fas fa-check"></i>
+                            </div>
+                            <span class="text">${escapeHtml(todo.text)}</span>
+                        </div>
+                        <button class="delete-btn" onclick="deleteTodo(${todo.id})">
+                            <i class="fas fa-trash-alt"></i>
+                        </button>
+                    `;
+                    todoList.appendChild(li);
+                });
+            }
+            updateProgress();
+        }
+
+        // XSS 방지를 위한 HTML 이스케이프 함수
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // 이벤트 리스너 등록
+        addBtn.addEventListener('click', addTodo);
+        
+        todoInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addTodo();
+            }
+        });
+    </script>
+</body>
+</html>
